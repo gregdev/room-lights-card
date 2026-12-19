@@ -1,4 +1,4 @@
-/*! room-lights-card 1.3.0 | MIT License */
+/*! room-lights-card 1.3.1 | MIT License */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __decorateClass = (decorators, target, key, kind) => {
@@ -604,7 +604,7 @@ function r5(r6) {
 }
 
 // src/const.ts
-var CARD_VERSION = "1.3.0";
+var CARD_VERSION = "1.3.1";
 var DEFAULT_ICON = "mdi:lightbulb-group";
 var DEFAULT_SCROLL_INDICATOR = "both";
 var KEY_STEP = 5;

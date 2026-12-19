@@ -1467,7 +1467,7 @@ registry.customCards.push({
   documentationURL: "https://github.com/gregdev/room-lights-card",
   preview: true
 });
-var NARROW_PX = 340;
+var NARROW_PX = 280;
 var SLACK_PX2 = 0.01;
 function px(value) {
   return Number.parseFloat(value ?? "") || 0;
@@ -1571,12 +1571,13 @@ var RoomLightsCard = class extends i4 {
    * with its 40 px room icon, the gap under it, and the first line of lights or scenes. In the narrow layout a card of
    * several lights puts the first light's name on a line of its own above its bar. The columns are what Home
    * Assistant has before the card is drawn, 11 or fewer giving the narrow layout, and the measured width covers what
-   * they don't promise, such as a phone's single section.
+   * they don't promise, such as a phone's single section. The 34 px control height matches the irrigation card's Start
+   * button.
    */
   minimumHeight() {
     const labelled = this.config ? lightsOf(this.config).length > 1 : false;
     const narrow = this.columns() <= 11 || this.narrow === true;
-    return 8 + 40 + 8 + 24 + 8 + (labelled && narrow ? 32 : 0);
+    return 8 + 40 + 8 + 34 + 8 + (labelled && narrow ? 32 : 0);
   }
   /** The columns set in the layout tab, in either form Home Assistant has saved them, or a whole section. */
   columns() {
@@ -1633,7 +1634,7 @@ var RoomLightsCard = class extends i4 {
     bars.classList.add("measuring");
     const words = labels.map((label) => px(getComputedStyle(label).width));
     bars.classList.remove("measuring");
-    const fits = width >= NARROW_PX && labels.every((label, index) => {
+    const fits = labels.every((label, index) => {
       const parts = [label.nextElementSibling, label.nextElementSibling?.nextElementSibling].filter(
         (part) => part instanceof HTMLElement && !part.classList.contains("label")
       );
@@ -2000,10 +2001,11 @@ var RoomLightsCard = class extends i4 {
       i`
                 /*
                  * A column, so that with a height of its own the header stays put and the lights and scenes below it scroll.
-                 * Its parts step in half a sections row (24 px and an 8 px gap), with 8 px of padding and Home Assistant's
-                 * default 1 px border at the top and bottom, so the header takes a row and two lines of lights or scenes
-                 * take another. A theme's own border width can't be taken off the padding: some themes set it unitless, which
-                 * makes the whole padding invalid. What such a border changes, fillRows takes up.
+                 * Text lines and gaps step in half a sections row (24 px and an 8 px gap); bars and buttons are 34 px tall,
+                 * matching the Start button on the irrigation card. With 8 px of padding and Home Assistant's default 1 px
+                 * border at the top and bottom, the header takes a row and the controls sit below it. A theme's own border
+                 * width can't be taken off the padding: some themes set it unitless, which makes the whole padding invalid.
+                 * What such a border changes, fillRows takes up.
                  */
                 ha-card {
                     /* ha-card's own transition covers every property, so a change in the rows filled would animate. */
@@ -2259,7 +2261,7 @@ var RoomLightsCard = class extends i4 {
                     grid-column: 2;
                     position: relative;
                     min-width: 0;
-                    height: 24px;
+                    height: 34px;
                     border-radius: 999px;
                     overflow: hidden;
                     background: var(--rlc-track);
@@ -2305,16 +2307,16 @@ var RoomLightsCard = class extends i4 {
                     display: flex;
                     justify-content: flex-end;
                     gap: 4px;
-                    width: calc(var(--rlc-slots) * 28px - 4px);
+                    width: calc(var(--rlc-slots) * 38px - 4px);
                     margin-inline-start: 8px;
                 }
 
                 .icon-button.scene {
-                    width: 24px;
-                    height: 24px;
-                    border-radius: 8px;
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 10px;
                     background: var(--rlc-quiet);
-                    --mdc-icon-size: 17px;
+                    --mdc-icon-size: 18px;
                 }
 
                 .icon-button.scene:hover:not(:disabled) {
@@ -2329,9 +2331,9 @@ var RoomLightsCard = class extends i4 {
                     padding: 0 6px;
                     border-radius: 999px;
                     background: color-mix(in srgb, var(--card-background-color, #fff) 72%, transparent);
-                    font-size: 12px;
+                    font-size: 13px;
                     font-weight: 600;
-                    line-height: 18px;
+                    line-height: 20px;
                     white-space: nowrap;
                     font-variant-numeric: tabular-nums;
                     pointer-events: none;
@@ -2351,13 +2353,13 @@ var RoomLightsCard = class extends i4 {
                     gap: 6px;
                     box-sizing: border-box;
                     max-width: 100%;
-                    min-height: 24px;
-                    padding: 0 11px 0 8px;
+                    min-height: 34px;
+                    padding: 0 12px 0 9px;
                     border-radius: 999px;
                     background: var(--rlc-quiet);
-                    font-size: 12.5px;
+                    font-size: 13px;
                     font-weight: 500;
-                    --mdc-icon-size: 16px;
+                    --mdc-icon-size: 18px;
                     transition:
                         background 0.15s,
                         box-shadow 0.15s,
@@ -2430,8 +2432,9 @@ var RoomLightsCard = class extends i4 {
                 }
 
                 /*
-                 * The names on lines of their own above the bars when one doesn't fit beside its bar, as measured, and below
-                 * 340 px of content (372 px of card). A bar then has no name to make room for and gives way as needed.
+                 * The names on lines of their own above the bars when one doesn't fit beside its bar, as measured, and on a
+                 * held card below 280 px of content (306 px of card). A bar then has no name to make room for and gives way
+                 * as needed.
                  */
                 .bars.above {
                     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -2446,7 +2449,7 @@ var RoomLightsCard = class extends i4 {
                     grid-column: 1 / 3;
                 }
 
-                @container (max-width: 339px) {
+                @container (max-width: 279px) {
                     .held .bars {
                         grid-template-columns: auto minmax(0, 1fr) auto;
                     }

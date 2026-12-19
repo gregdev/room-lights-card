@@ -66,8 +66,8 @@ interface Pending {
     state: HassEntity | undefined;
 }
 
-/** Below this content width a light's name goes on a line of its own above its bar, as it would be too cramped beside it. */
-const NARROW_PX = 340;
+/** Below this content width a held card puts a light's name on a line of its own above its bar, as its container query switches. */
+const NARROW_PX = 280;
 
 /**
  * Room for a measure read in fractions of a pixel, so a text exactly as wide as its room still fits. Smaller than the
@@ -189,12 +189,13 @@ export class RoomLightsCard extends LitElement {
      * with its 40 px room icon, the gap under it, and the first line of lights or scenes. In the narrow layout a card of
      * several lights puts the first light's name on a line of its own above its bar. The columns are what Home
      * Assistant has before the card is drawn, 11 or fewer giving the narrow layout, and the measured width covers what
-     * they don't promise, such as a phone's single section.
+     * they don't promise, such as a phone's single section. The 34 px control height matches the irrigation card's Start
+     * button.
      */
     private minimumHeight(): number {
         const labelled = this.config ? lightsOf(this.config).length > 1 : false;
         const narrow = this.columns() <= 11 || this.narrow === true;
-        return 8 + 40 + 8 + 24 + 8 + (labelled && narrow ? 32 : 0);
+        return 8 + 40 + 8 + 34 + 8 + (labelled && narrow ? 32 : 0);
     }
 
     /** The columns set in the layout tab, in either form Home Assistant has saved them, or a whole section. */
@@ -265,17 +266,15 @@ export class RoomLightsCard extends LitElement {
         bars.classList.add("measuring");
         const words = labels.map((label) => px(getComputedStyle(label).width));
         bars.classList.remove("measuring");
-        const fits =
-            width >= NARROW_PX &&
-            labels.every((label, index) => {
-                const parts = [label.nextElementSibling, label.nextElementSibling?.nextElementSibling].filter(
-                    (part): part is HTMLElement => part instanceof HTMLElement && !part.classList.contains("label"),
-                );
-                const bar = Math.max(0, ...parts.map((part) => px(getComputedStyle(part).height)));
-                const beside = Math.max(boxHeightAt(label, column), bar);
-                const above = boxHeightAt(label, width) + gap + bar;
-                return words[index] <= column + SLACK_PX && beside <= above + SLACK_PX;
-            });
+        const fits = labels.every((label, index) => {
+            const parts = [label.nextElementSibling, label.nextElementSibling?.nextElementSibling].filter(
+                (part): part is HTMLElement => part instanceof HTMLElement && !part.classList.contains("label"),
+            );
+            const bar = Math.max(0, ...parts.map((part) => px(getComputedStyle(part).height)));
+            const beside = Math.max(boxHeightAt(label, column), bar);
+            const above = boxHeightAt(label, width) + gap + bar;
+            return words[index] <= column + SLACK_PX && beside <= above + SLACK_PX;
+        });
         bars.classList.toggle("above", wasAbove);
         bars.style.height = "";
         bars.style.overflow = "";
@@ -736,10 +735,11 @@ export class RoomLightsCard extends LitElement {
             css`
                 /*
                  * A column, so that with a height of its own the header stays put and the lights and scenes below it scroll.
-                 * Its parts step in half a sections row (24 px and an 8 px gap), with 8 px of padding and Home Assistant's
-                 * default 1 px border at the top and bottom, so the header takes a row and two lines of lights or scenes
-                 * take another. A theme's own border width can't be taken off the padding: some themes set it unitless, which
-                 * makes the whole padding invalid. What such a border changes, fillRows takes up.
+                 * Text lines and gaps step in half a sections row (24 px and an 8 px gap); bars and buttons are 34 px tall,
+                 * matching the Start button on the irrigation card. With 8 px of padding and Home Assistant's default 1 px
+                 * border at the top and bottom, the header takes a row and the controls sit below it. A theme's own border
+                 * width can't be taken off the padding: some themes set it unitless, which makes the whole padding invalid.
+                 * What such a border changes, fillRows takes up.
                  */
                 ha-card {
                     /* ha-card's own transition covers every property, so a change in the rows filled would animate. */
@@ -995,7 +995,7 @@ export class RoomLightsCard extends LitElement {
                     grid-column: 2;
                     position: relative;
                     min-width: 0;
-                    height: 24px;
+                    height: 34px;
                     border-radius: 999px;
                     overflow: hidden;
                     background: var(--rlc-track);
@@ -1041,16 +1041,16 @@ export class RoomLightsCard extends LitElement {
                     display: flex;
                     justify-content: flex-end;
                     gap: 4px;
-                    width: calc(var(--rlc-slots) * 28px - 4px);
+                    width: calc(var(--rlc-slots) * 38px - 4px);
                     margin-inline-start: 8px;
                 }
 
                 .icon-button.scene {
-                    width: 24px;
-                    height: 24px;
-                    border-radius: 8px;
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 10px;
                     background: var(--rlc-quiet);
-                    --mdc-icon-size: 17px;
+                    --mdc-icon-size: 18px;
                 }
 
                 .icon-button.scene:hover:not(:disabled) {
@@ -1065,9 +1065,9 @@ export class RoomLightsCard extends LitElement {
                     padding: 0 6px;
                     border-radius: 999px;
                     background: color-mix(in srgb, var(--card-background-color, #fff) 72%, transparent);
-                    font-size: 12px;
+                    font-size: 13px;
                     font-weight: 600;
-                    line-height: 18px;
+                    line-height: 20px;
                     white-space: nowrap;
                     font-variant-numeric: tabular-nums;
                     pointer-events: none;
@@ -1087,13 +1087,13 @@ export class RoomLightsCard extends LitElement {
                     gap: 6px;
                     box-sizing: border-box;
                     max-width: 100%;
-                    min-height: 24px;
-                    padding: 0 11px 0 8px;
+                    min-height: 34px;
+                    padding: 0 12px 0 9px;
                     border-radius: 999px;
                     background: var(--rlc-quiet);
-                    font-size: 12.5px;
+                    font-size: 13px;
                     font-weight: 500;
-                    --mdc-icon-size: 16px;
+                    --mdc-icon-size: 18px;
                     transition:
                         background 0.15s,
                         box-shadow 0.15s,
@@ -1166,8 +1166,9 @@ export class RoomLightsCard extends LitElement {
                 }
 
                 /*
-                 * The names on lines of their own above the bars when one doesn't fit beside its bar, as measured, and below
-                 * 340 px of content (372 px of card). A bar then has no name to make room for and gives way as needed.
+                 * The names on lines of their own above the bars when one doesn't fit beside its bar, as measured, and on a
+                 * held card below 280 px of content (306 px of card). A bar then has no name to make room for and gives way
+                 * as needed.
                  */
                 .bars.above {
                     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1182,7 +1183,7 @@ export class RoomLightsCard extends LitElement {
                     grid-column: 1 / 3;
                 }
 
-                @container (max-width: 339px) {
+                @container (max-width: 279px) {
                     .held .bars {
                         grid-template-columns: auto minmax(0, 1fr) auto;
                     }

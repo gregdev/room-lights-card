@@ -645,18 +645,18 @@ describe("room-lights-card", () => {
     it("is never held lower than its header and one line of lights", async () => {
         const element = await card(makeHass(), { ...OFFICE, height_mode: "fixed", height: 50 });
         expect(element.getGridOptions().min_rows).toBe(2);
-        expect(root(element).querySelector("ha-card")!.getAttribute("style")).toBe("height: 88px");
+        expect(root(element).querySelector("ha-card")!.getAttribute("style")).toBe("height: 98px");
     });
 
     it.each([
-        ["a whole section", {}, 88],
-        ["11 columns, where a light's name goes above its bar", { grid_options: { columns: 11 } }, 120],
-        ["the older layout options' half section", { layout_options: { grid_columns: 2 } }, 120],
-    ])("at %s keeps room for the first light's name when held", async (_name, extra, minimum) => {
+        ["a whole section", {}, 98, 2],
+        ["11 columns, where a light's name goes above its bar", { grid_options: { columns: 11 } }, 130, 3],
+        ["the older layout options' half section", { layout_options: { grid_columns: 2 } }, 130, 3],
+    ])("at %s keeps room for the first light's name when held", async (_name, extra, minimum, rows) => {
         // The columns are Home Assistant's own, outside the card's config type
         const element = await card(makeHass(), { ...OFFICE, ...extra, height_mode: "fixed", height: 50 } as never);
         expect(root(element).querySelector("ha-card")!.getAttribute("style")).toBe(`height: ${minimum}px`);
-        expect(element.getGridOptions().min_rows).toBe(2);
+        expect(element.getGridOptions().min_rows).toBe(rows);
     });
 
     it("needs no room for a name above the bar with a single light", async () => {
@@ -666,7 +666,7 @@ describe("room-lights-card", () => {
             grid_options: { columns: 6 },
             height: 50,
         } as never);
-        expect(root(element).querySelector("ha-card")!.getAttribute("style")).toBe("height: 88px");
+        expect(root(element).querySelector("ha-card")!.getAttribute("style")).toBe("height: 98px");
     });
 
     it("marks itself held, for its one-line texts, only while held to a height", async () => {

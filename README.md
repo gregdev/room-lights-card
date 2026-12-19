@@ -28,11 +28,20 @@ left to Home Assistant's own dialog, which opens from a light's name.
 
 ## Installation
 
-### With the Marketplace
+This fork restyles the card with roomier spacing on mobile and follows the appearance of the
+[irrigation tile card](https://github.com/gregdev/irrigation-tile-card).
 
-1. Open Settings › Marketplace and search for Room lights card
-2. Open it and choose Install
-3. Refresh your browser
+### With HACS
+
+1. Open HACS › Dashboard (or Settings › Marketplace)
+2. Click the three dots at the top right and open Custom repositories
+3. Add `https://github.com/gregdev/room-lights-card` and pick Dashboard as the category
+4. Find Room lights card in HACS and choose Download
+5. Reload the browser when prompted
+
+or open the repository directly:
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=gregdev&repository=room-lights-card&category=plugin)
 
 ### Manual
 
@@ -303,10 +312,10 @@ Hey dude! Help me out for a couple of :beers: or a :coffee:!
 
 MIT, see [LICENSE](LICENSE).
 
-[releases-shield]: https://img.shields.io/github/release/jesmak/room-lights-card.svg?style=for-the-badge
-[release-date-shield]: https://img.shields.io/github/release-date/jesmak/room-lights-card?style=for-the-badge
-[releases]: https://github.com/jesmak/room-lights-card/releases
-[downloads-shield]: https://img.shields.io/github/downloads/jesmak/room-lights-card/total.svg?style=for-the-badge
-[marketplace-shield]: https://img.shields.io/badge/Marketplace-Default-green.svg?style=for-the-badge
-[marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=jesmak&repository=room-lights-card&category=plugin
-[license-shield]: https://img.shields.io/github/license/jesmak/room-lights-card.svg?style=for-the-badge
+[releases-shield]: https://img.shields.io/github/release/gregdev/room-lights-card.svg?style=for-the-badge
+[release-date-shield]: https://img.shields.io/github/release-date/gregdev/room-lights-card?style=for-the-badge
+[releases]: https://github.com/gregdev/room-lights-card/releases
+[downloads-shield]: https://img.shields.io/github/downloads/gregdev/room-lights-card/total.svg?style=for-the-badge
+[marketplace-shield]: https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge
+[marketplace]: https://my.home-assistant.io/redirect/hacs_repository/?owner=gregdev&repository=room-lights-card&category=plugin
+[license-shield]: https://img.shields.io/github/license/gregdev/room-lights-card.svg?style=for-the-badge

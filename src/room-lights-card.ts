@@ -55,7 +55,7 @@ registry.customCards.push({
     type: "room-lights-card",
     name: translate(browserLanguage(), "common.name"),
     description: translate(browserLanguage(), "common.description"),
-    documentationURL: "https://github.com/jesmak/room-lights-card",
+    documentationURL: "https://github.com/gregdev/room-lights-card",
     preview: true,
 });
 
@@ -66,8 +66,8 @@ interface Pending {
     state: HassEntity | undefined;
 }
 
-/** Below this content width a held card puts a light's name on a line of its own above its bar, as its container query switches. */
-const NARROW_PX = 280;
+/** Below this content width a light's name goes on a line of its own above its bar, as it would be too cramped beside it. */
+const NARROW_PX = 340;
 
 /**
  * Room for a measure read in fractions of a pixel, so a text exactly as wide as its room still fits. Smaller than the
@@ -265,15 +265,17 @@ export class RoomLightsCard extends LitElement {
         bars.classList.add("measuring");
         const words = labels.map((label) => px(getComputedStyle(label).width));
         bars.classList.remove("measuring");
-        const fits = labels.every((label, index) => {
-            const parts = [label.nextElementSibling, label.nextElementSibling?.nextElementSibling].filter(
-                (part): part is HTMLElement => part instanceof HTMLElement && !part.classList.contains("label"),
-            );
-            const bar = Math.max(0, ...parts.map((part) => px(getComputedStyle(part).height)));
-            const beside = Math.max(boxHeightAt(label, column), bar);
-            const above = boxHeightAt(label, width) + gap + bar;
-            return words[index] <= column + SLACK_PX && beside <= above + SLACK_PX;
-        });
+        const fits =
+            width >= NARROW_PX &&
+            labels.every((label, index) => {
+                const parts = [label.nextElementSibling, label.nextElementSibling?.nextElementSibling].filter(
+                    (part): part is HTMLElement => part instanceof HTMLElement && !part.classList.contains("label"),
+                );
+                const bar = Math.max(0, ...parts.map((part) => px(getComputedStyle(part).height)));
+                const beside = Math.max(boxHeightAt(label, column), bar);
+                const above = boxHeightAt(label, width) + gap + bar;
+                return words[index] <= column + SLACK_PX && beside <= above + SLACK_PX;
+            });
         bars.classList.toggle("above", wasAbove);
         bars.style.height = "";
         bars.style.overflow = "";
@@ -460,12 +462,11 @@ export class RoomLightsCard extends LitElement {
         // With a single light, the name opens that light's dialog, as a light's label does on a card of several.
         const single = ids.length === 1 ? ids[0] : undefined;
         return html`
-            <div class="header">
+            <div class="header" style=${room.color ? `--light-color: ${room.color}` : ""}>
                 ${
                     ids.length
                         ? html`<button
                               class="room-icon ${on ? "on" : ""}"
-                              style=${room.color ? `--light-color: ${room.color}` : ""}
                               title=${this.text(on ? "common.turn_off" : "common.turn_on")}
                               aria-label=${this.text(on ? "common.turn_off" : "common.turn_on")}
                               @click=${() => this.toggleRoom(ids, on)}
@@ -748,8 +749,13 @@ export class RoomLightsCard extends LitElement {
                     flex-direction: column;
                     overflow: hidden;
                     container-type: inline-size;
-                    padding: 7px 12px;
-                    --rlc-quiet: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+                    padding: 7px 16px;
+                    /* Some themes only define the variable and rely on ha-card for the colour, so set it here too. */
+                    color: var(--primary-text-color);
+                    --rlc-quiet: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+                    --rlc-quiet-strong: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
+                    --rlc-track: color-mix(in srgb, var(--primary-text-color) 9%, transparent);
+                    --rlc-outline: color-mix(in srgb, var(--primary-text-color) 16%, transparent);
                 }
 
                 button {
@@ -760,6 +766,13 @@ export class RoomLightsCard extends LitElement {
                     font: inherit;
                     text-align: left;
                     cursor: pointer;
+                    touch-action: manipulation;
+                    -webkit-tap-highlight-color: transparent;
+                }
+
+                button:focus-visible {
+                    outline: 2px solid var(--primary-color);
+                    outline-offset: 2px;
                 }
 
                 button:disabled {
@@ -774,16 +787,30 @@ export class RoomLightsCard extends LitElement {
                     gap: 12px;
                 }
 
+                /* A rounded tile, as on the irrigation card, so the two cards share a header treatment. */
                 .room-icon {
                     flex: none;
                     display: grid;
                     place-items: center;
                     width: 40px;
                     height: 40px;
-                    border-radius: 50%;
+                    border-radius: 12px;
                     background: var(--rlc-quiet);
                     color: var(--state-icon-color, var(--secondary-text-color));
                     --mdc-icon-size: 22px;
+                    transition:
+                        color 0.2s,
+                        background 0.2s,
+                        box-shadow 0.2s,
+                        transform 0.1s;
+                }
+
+                button.room-icon:hover {
+                    background: var(--rlc-quiet-strong);
+                }
+
+                button.room-icon:active {
+                    transform: scale(0.95);
                 }
 
                 span.room-icon {
@@ -792,7 +819,13 @@ export class RoomLightsCard extends LitElement {
 
                 .room-icon.on {
                     color: var(--light-color, var(--state-light-active-color, #ff9800));
-                    background: color-mix(in srgb, var(--light-color, var(--state-light-active-color, #ff9800)) 25%, transparent);
+                    background: color-mix(in srgb, var(--light-color, var(--state-light-active-color, #ff9800)) 22%, transparent);
+                    box-shadow: inset 0 0 0 1px
+                        color-mix(in srgb, var(--light-color, var(--state-light-active-color, #ff9800)) 28%, transparent);
+                }
+
+                button.room-icon.on:hover {
+                    background: color-mix(in srgb, var(--light-color, var(--state-light-active-color, #ff9800)) 30%, transparent);
                 }
 
                 /* A column, where the texts' negative margins add up instead of collapsing into one */
@@ -811,7 +844,8 @@ export class RoomLightsCard extends LitElement {
                  */
                 .name {
                     font-size: 16px;
-                    font-weight: var(--ha-font-weight-medium, 500);
+                    font-weight: 600;
+                    letter-spacing: -0.01em;
                     line-height: 32px;
                     margin-block: -4px;
                     overflow-wrap: anywhere;
@@ -846,19 +880,47 @@ export class RoomLightsCard extends LitElement {
                     font-variant-numeric: tabular-nums;
                 }
 
+                /* A status dot, lit in the room's colour while any light is on, like the irrigation card's. */
+                .status::before {
+                    content: "";
+                    display: inline-block;
+                    width: 6px;
+                    height: 6px;
+                    margin-inline-end: 6px;
+                    border-radius: 50%;
+                    vertical-align: 1px;
+                    background: var(--disabled-text-color, #9e9e9e);
+                    transition:
+                        background 0.2s,
+                        box-shadow 0.2s;
+                }
+
+                .room-icon.on ~ .title .status::before {
+                    background: var(--light-color, var(--state-light-active-color, #ff9800));
+                    box-shadow: 0 0 0 3px color-mix(in srgb, var(--light-color, var(--state-light-active-color, #ff9800)) 18%, transparent);
+                }
+
                 .icon-button {
                     flex: none;
                     display: grid;
                     place-items: center;
                     width: 36px;
                     height: 36px;
-                    border-radius: 50%;
+                    border-radius: 12px;
                     color: var(--secondary-text-color);
                     --mdc-icon-size: 20px;
+                    transition:
+                        background 0.2s,
+                        color 0.2s,
+                        transform 0.1s;
                 }
 
                 .icon-button:hover:not(:disabled) {
                     background: var(--rlc-quiet);
+                }
+
+                .icon-button:active:not(:disabled) {
+                    transform: scale(0.94);
                 }
 
                 .adaptive {
@@ -906,10 +968,16 @@ export class RoomLightsCard extends LitElement {
                 .label {
                     grid-column: 1;
                     min-width: 0;
-                    margin-inline-end: 6px;
+                    margin-inline-end: 10px;
                     text-align: start;
-                    font-size: 13px;
+                    font-size: 13.5px;
+                    font-weight: 500;
                     overflow-wrap: anywhere;
+                    transition: color 0.15s;
+                }
+
+                .label:hover {
+                    color: var(--primary-color);
                 }
 
                 /*
@@ -928,17 +996,31 @@ export class RoomLightsCard extends LitElement {
                     position: relative;
                     min-width: 0;
                     height: 24px;
-                    border-radius: 6px;
+                    border-radius: 999px;
                     overflow: hidden;
-                    background: var(--rlc-quiet);
+                    background: var(--rlc-track);
+                    box-shadow: inset 0 0 0 1px var(--rlc-outline);
                     cursor: pointer;
                     touch-action: pan-y;
                     user-select: none;
+                    transition:
+                        background 0.2s,
+                        box-shadow 0.2s;
+                }
+
+                .bar:hover {
+                    background: var(--rlc-quiet-strong);
                 }
 
                 .bar:focus-visible {
                     outline: 2px solid var(--primary-color);
                     outline-offset: 2px;
+                    border-radius: 999px;
+                }
+
+                .bar.on {
+                    box-shadow: inset 0 0 0 1px
+                        color-mix(in srgb, var(--light-color, var(--state-light-active-color, #ff9800)) 32%, transparent);
                 }
 
                 .bar.unavailable {
@@ -949,8 +1031,8 @@ export class RoomLightsCard extends LitElement {
                 .fill {
                     position: absolute;
                     inset: 0 auto 0 0;
-                    background: var(--light-color);
-                    opacity: 0.6;
+                    background: linear-gradient(90deg, color-mix(in srgb, var(--light-color) 75%, transparent), var(--light-color));
+                    opacity: 0.72;
                     pointer-events: none;
                 }
 
@@ -958,22 +1040,34 @@ export class RoomLightsCard extends LitElement {
                     grid-column: 3;
                     display: flex;
                     justify-content: flex-end;
-                    width: calc(var(--rlc-slots) * 24px);
-                    margin-inline-start: 6px;
+                    gap: 4px;
+                    width: calc(var(--rlc-slots) * 28px - 4px);
+                    margin-inline-start: 8px;
                 }
 
                 .icon-button.scene {
                     width: 24px;
                     height: 24px;
+                    border-radius: 8px;
+                    background: var(--rlc-quiet);
                     --mdc-icon-size: 17px;
+                }
+
+                .icon-button.scene:hover:not(:disabled) {
+                    background: var(--rlc-quiet-strong);
                 }
 
                 .value {
                     position: absolute;
                     top: 50%;
-                    right: 10px;
+                    right: 5px;
                     transform: translateY(-50%);
+                    padding: 0 6px;
+                    border-radius: 999px;
+                    background: color-mix(in srgb, var(--card-background-color, #fff) 72%, transparent);
                     font-size: 12px;
+                    font-weight: 600;
+                    line-height: 18px;
                     white-space: nowrap;
                     font-variant-numeric: tabular-nums;
                     pointer-events: none;
@@ -983,7 +1077,7 @@ export class RoomLightsCard extends LitElement {
                 .chips {
                     display: flex;
                     flex-wrap: wrap;
-                    gap: 8px 6px;
+                    gap: 8px;
                 }
 
                 .pill,
@@ -994,18 +1088,38 @@ export class RoomLightsCard extends LitElement {
                     box-sizing: border-box;
                     max-width: 100%;
                     min-height: 24px;
-                    padding: 0 10px 0 6px;
-                    border-radius: 12px;
+                    padding: 0 11px 0 8px;
+                    border-radius: 999px;
                     background: var(--rlc-quiet);
-                    font-size: 12px;
-                    --mdc-icon-size: 15px;
+                    font-size: 12.5px;
+                    font-weight: 500;
+                    --mdc-icon-size: 16px;
+                    transition:
+                        background 0.15s,
+                        box-shadow 0.15s,
+                        color 0.15s,
+                        transform 0.1s;
+                }
+
+                .pill:hover:not(:disabled),
+                .chip:hover:not(:disabled) {
+                    background: var(--rlc-quiet-strong);
+                }
+
+                .pill:active:not(:disabled),
+                .chip:active:not(:disabled) {
+                    transform: scale(0.97);
                 }
 
                 /* A light is filled, as a thing with a state, and a scene is outlined, as an action, so the two never look alike. */
                 /* Its outline drawn inside it, as a border would add to its height and take it off the half-row step */
                 .chip {
-                    box-shadow: inset 0 0 0 1px var(--divider-color, rgba(127, 127, 127, 0.3));
                     background: none;
+                    box-shadow: inset 0 0 0 1px var(--rlc-outline);
+                }
+
+                .chip:hover:not(:disabled) {
+                    background: var(--rlc-quiet);
                 }
 
                 .pill span,
@@ -1022,7 +1136,12 @@ export class RoomLightsCard extends LitElement {
                 }
 
                 .pill.on {
-                    background: color-mix(in srgb, var(--state-light-active-color, #ff9800) 22%, transparent);
+                    background: color-mix(in srgb, var(--state-light-active-color, #ff9800) 20%, transparent);
+                    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--state-light-active-color, #ff9800) 30%, transparent);
+                }
+
+                .pill.on:hover:not(:disabled) {
+                    background: color-mix(in srgb, var(--state-light-active-color, #ff9800) 28%, transparent);
                 }
 
                 .pill.on ha-state-icon {
@@ -1040,13 +1159,15 @@ export class RoomLightsCard extends LitElement {
                 }
 
                 .message {
+                    padding: 2px 0 4px;
                     color: var(--secondary-text-color);
+                    font-size: 13px;
+                    line-height: 1.4;
                 }
 
                 /*
-                 * The names on lines of their own above the bars when one doesn't fit beside its bar, as measured, and on a
-                 * held card below 280 px of content (306 px of card). A bar then has no name to make room for and gives way
-                 * as needed.
+                 * The names on lines of their own above the bars when one doesn't fit beside its bar, as measured, and below
+                 * 340 px of content (372 px of card). A bar then has no name to make room for and gives way as needed.
                  */
                 .bars.above {
                     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1061,7 +1182,7 @@ export class RoomLightsCard extends LitElement {
                     grid-column: 1 / 3;
                 }
 
-                @container (max-width: 279px) {
+                @container (max-width: 339px) {
                     .held .bars {
                         grid-template-columns: auto minmax(0, 1fr) auto;
                     }
@@ -1080,6 +1201,29 @@ export class RoomLightsCard extends LitElement {
                 .bars.measuring .label {
                     width: min-content;
                     overflow-wrap: normal;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .room-icon,
+                    .icon-button,
+                    .label,
+                    .bar,
+                    .pill,
+                    .chip,
+                    .status::before {
+                        transition: none;
+                    }
+
+                    .flash {
+                        animation: none;
+                    }
+
+                    button.room-icon:active,
+                    .icon-button:active:not(:disabled),
+                    .pill:active:not(:disabled),
+                    .chip:active:not(:disabled) {
+                        transform: none;
+                    }
                 }
             `,
             fadeStyles,
